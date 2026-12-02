@@ -1,0 +1,65 @@
+pipeline {
+    agent any
+
+    environment {
+        BACKEND_IMAGE = "gestion-projets-backend"
+        IMAGE_TAG = "1.0"
+        DOCKERHUB_CREDENTIALS = "dockerhub-credentials"
+    }
+
+    stages {
+
+        stage('Checkout Git') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build Maven') {
+            steps {
+                dir('backend/backend') {
+                    sh 'chmod +x mvnw'
+                    sh './mvnw clean package -DskipTests'
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: "${DOCKERHUB_CREDENTIALS}",
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    sh '''
+                        docker build \
+                            -t $DOCKERHUB_USER/$BACKEND_IMAGE:$IMAGE_TAG \
+                            -t $DOCKERHUB_USER/$BACKEND_IMAGE:latest \
+                            ./backend/backend
+                    '''
+                }
+            }
+        }
+
+        stage('Push Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: "${DOCKERHUB_CREDENTIALS}",
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    sh '''
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                            -u "$DOCKERHUB_USER" \
+                            --password-stdin
+
+                        docker push $DOCKERHUB_USER/$BACKEND_IMAGE:$IMAGE_TAG
+                        docker push $DOCKERHUB_USER/$BACKEND_IMAGE:latest
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,56 @@
+pipeline {
+    agent any
+
+    environment {
+        FRONTEND_IMAGE = "gestion-projets-frontend"
+        IMAGE_TAG = "1.0"
+        DOCKERHUB_CREDENTIALS = "dockerhub-credentials"
+    }
+
+    stages {
+
+        stage('Checkout Git') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh '''
+                    docker build \
+                        -t gestion-projets-frontend:1.0 \
+                        -t gestion-projets-frontend:latest \
+                        ./frontend
+                '''
+            }
+        }
+
+        stage('Push Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: "${DOCKERHUB_CREDENTIALS}",
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    sh '''
+                        docker tag gestion-projets-frontend:1.0 \
+                            $DOCKERHUB_USER/$FRONTEND_IMAGE:$IMAGE_TAG
+
+                        docker tag gestion-projets-frontend:latest \
+                            $DOCKERHUB_USER/$FRONTEND_IMAGE:latest
+
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                            -u "$DOCKERHUB_USER" \
+                            --password-stdin
+
+                        docker push $DOCKERHUB_USER/$FRONTEND_IMAGE:$IMAGE_TAG
+                        docker push $DOCKERHUB_USER/$FRONTEND_IMAGE:latest
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+    }
+}
