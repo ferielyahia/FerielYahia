@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -20,6 +21,38 @@ pipeline {
                 dir('backend/backend') {
                     sh 'chmod +x mvnw'
                     sh './mvnw clean package -DskipTests'
+                }
+            }
+        }
+
+        stage('Tests') {
+            steps {
+                dir('backend/backend') {
+                    sh './mvnw test'
+                }
+            }
+        }
+
+        stage('JaCoCo Report') {
+            steps {
+                dir('backend/backend') {
+                    sh './mvnw jacoco:report'
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                dir('backend/backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh '''
+                            ./mvnw sonar:sonar \
+                            -Dsonar.projectKey=DevOps-AppGestionDesProjets \
+                            -Dsonar.host.url=$SONAR_HOST_URL \
+                            -Dsonar.token=$SONAR_AUTH_TOKEN \
+                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+                        '''
+                    }
                 }
             }
         }
@@ -63,3 +96,5 @@ pipeline {
         }
     }
 }
+
+           
