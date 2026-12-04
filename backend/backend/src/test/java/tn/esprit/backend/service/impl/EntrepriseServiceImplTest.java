@@ -6,6 +6,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import tn.esprit.backend.dto.EntrepriseRequest;
 import tn.esprit.backend.entity.Entreprise;
 import tn.esprit.backend.repository.EntrepriseRepository;
 
@@ -26,24 +27,66 @@ class EntrepriseServiceImplTest {
 
     @Test
     void testAddEntreprise() {
-        Entreprise entreprise = mock(Entreprise.class);
-        when(entrepriseRepository.save(entreprise)).thenReturn(entreprise);
+        EntrepriseRequest request = new EntrepriseRequest();
+        request.setNom("Test");
+        request.setAdresse("Tunis");
 
-        Entreprise result = entrepriseService.addEntreprise(entreprise);
+        Entreprise saved = new Entreprise();
+        saved.setNom("Test");
+        saved.setAdresse("Tunis");
 
-        assertSame(entreprise, result);
-        verify(entrepriseRepository).save(entreprise);
+        when(entrepriseRepository.save(any(Entreprise.class)))
+                .thenReturn(saved);
+
+        Entreprise result = entrepriseService.addEntreprise(request);
+
+        assertEquals("Test", result.getNom());
+        assertEquals("Tunis", result.getAdresse());
+        verify(entrepriseRepository).save(any(Entreprise.class));
     }
 
     @Test
     void testUpdateEntreprise() {
-        Entreprise entreprise = mock(Entreprise.class);
-        when(entrepriseRepository.save(entreprise)).thenReturn(entreprise);
+        Long id = 1L;
 
-        Entreprise result = entrepriseService.updateEntreprise(entreprise);
+        Entreprise existing = new Entreprise();
+        existing.setId(id);
+        existing.setNom("Ancien nom");
+        existing.setAdresse("Ancienne adresse");
 
-        assertSame(entreprise, result);
-        verify(entrepriseRepository).save(entreprise);
+        EntrepriseRequest request = new EntrepriseRequest();
+        request.setNom("Nouveau nom");
+        request.setAdresse("Sousse");
+
+        when(entrepriseRepository.findById(id))
+                .thenReturn(Optional.of(existing));
+        when(entrepriseRepository.save(existing))
+                .thenReturn(existing);
+
+        Entreprise result = entrepriseService.updateEntreprise(id, request);
+
+        assertEquals("Nouveau nom", result.getNom());
+        assertEquals("Sousse", result.getAdresse());
+        verify(entrepriseRepository).findById(id);
+        verify(entrepriseRepository).save(existing);
+    }
+
+    @Test
+    void testUpdateEntrepriseNotFound() {
+        Long id = 99L;
+
+        EntrepriseRequest request = new EntrepriseRequest();
+        request.setNom("Test");
+        request.setAdresse("Tunis");
+
+        when(entrepriseRepository.findById(id))
+                .thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+                () -> entrepriseService.updateEntreprise(id, request));
+
+        verify(entrepriseRepository).findById(id);
+        verify(entrepriseRepository, never()).save(any(Entreprise.class));
     }
 
     @Test
@@ -58,8 +101,7 @@ class EntrepriseServiceImplTest {
     @Test
     void testGetEntrepriseByIdFound() {
         Long id = 1L;
-        Entreprise entreprise = mock(Entreprise.class);
-
+        Entreprise entreprise = new Entreprise();
         when(entrepriseRepository.findById(id))
                 .thenReturn(Optional.of(entreprise));
 
@@ -85,8 +127,8 @@ class EntrepriseServiceImplTest {
     @Test
     void testGetAllEntreprises() {
         List<Entreprise> entreprises = List.of(
-                mock(Entreprise.class),
-                mock(Entreprise.class)
+                new Entreprise(),
+                new Entreprise()
         );
 
         when(entrepriseRepository.findAll()).thenReturn(entreprises);
