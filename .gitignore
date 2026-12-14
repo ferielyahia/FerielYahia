@@ -1,0 +1,15 @@
+# Kubernetes secrets
+kubernetes/mysql-secret.yaml
+
+# Minikube binary
+minikube-linux-amd64
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Generated files
+**/node_modules/
+**/target/
+**/.angular/
